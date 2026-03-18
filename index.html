@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ストーリーノベルゲーム</title>
+<style>
+body {
+    margin: 0;
+    font-family: sans-serif;
+    background: black;
+    color: white;
+}
+
+#game {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+#bg {
+    flex: 1;
+    background: linear-gradient(#1e3c72, #2a5298);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#character {
+    max-height: 80%;
+}
+
+#textBox {
+    background: rgba(0,0,0,0.8);
+    padding: 15px;
+}
+
+#name {
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+#text {
+    min-height: 60px;
+}
+
+#choices {
+    margin-top: 10px;
+}
+
+.choice {
+    display: block;
+    width: 100%;
+    margin: 5px 0;
+    padding: 10px;
+    border: none;
+    background: #ff7eb3;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#controls {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+button.small {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+    <div id="bg">
+        <img id="character" src="" alt="">
+    </div>
+
+    <div id="textBox">
+        <div id="name"></div>
+        <div id="text"></div>
+        <div id="choices"></div>
+    </div>
+</div>
+
+<div id="controls">
+    <button class="small" onclick="toggleBGM()">BGM ON/OFF</button>
+</div>
+
+<audio id="bgm" loop>
+    <source src="https://cdn.pixabay.com/audio/2022/03/15/audio_7b2c4a5b3f.mp3">
+</audio>
+
+<script>
+// ===== キャラ画像 =====
+const characters = {
+    hero: "https://i.imgur.com/8QfQZ6F.png",
+    girl: "https://i.imgur.com/3GvwNBf.png",
+    dark: "https://i.imgur.com/Z8qZ7Zp.png"
+};
+
+// ===== ストーリー =====
+const story = {
+    start: {
+        name: "",
+        text: "……気がつくと、あなたは見知らぬ森に立っていた。",
+        char: "",
+        next: "scene1"
+    },
+    scene1: {
+        name: "？？？",
+        text: "あ、よかった…目が覚めたんだね。",
+        char: "girl",
+        next: "scene2"
+    },
+    scene2: {
+        name: "少女",
+        text: "ここは危険な森だよ。一人で歩くのは危ない。",
+        char: "girl",
+        choices: [
+            { text: "君は誰？", next: "askGirl" },
+            { text: "ここから出たい", next: "leaveForest" }
+        ]
+    },
+    askGirl: {
+        name: "少女",
+        text: "私はルナ。この森を守ってるの。",
+        char: "girl",
+        next: "scene3"
+    },
+    leaveForest: {
+        name: "少女",
+        text: "出口なら案内できるけど…途中でモンスターが出るよ。",
+        char: "girl",
+        next: "scene3"
+    },
+    scene3: {
+        name: "",
+        text: "そのとき、背後から気配を感じた…！",
+        char: "",
+        next: "enemy"
+    },
+    enemy: {
+        name: "？？？",
+        text: "……見つけたぞ。",
+        char: "dark",
+        choices: [
+            { text: "戦う", next: "fight" },
+            { text: "逃げる", next: "escape" }
+        ]
+    },
+    fight: {
+        name: "",
+        text: "あなたは勇気を振り絞り戦った！",
+        char: "hero",
+        next: "win"
+    },
+    escape: {
+        name: "",
+        text: "必死に逃げたが、追いつかれてしまった…",
+        char: "",
+        next: "badEnd"
+    },
+    win: {
+        name: "少女",
+        text: "すごい…あなた、本当に強いんだね！",
+        char: "girl",
+        next: "goodEnd"
+    },
+    goodEnd: {
+        name: "",
+        text: "こうしてあなたは森を救い、新たな冒険へ旅立った。",
+        char: "",
+        choices: [
+            { text: "もう一度遊ぶ", next: "start" }
+        ]
+    },
+    badEnd: {
+        name: "",
+        text: "あなたの冒険はここで終わってしまった…",
+        char: "",
+        choices: [
+            { text: "やり直す", next: "start" }
+        ]
+    }
+};
+
+// ===== BGM =====
+const bgm = document.getElementById("bgm");
+let isPlaying = false;
+
+function toggleBGM() {
+    if (isPlaying) {
+        bgm.pause();
+    } else {
+        bgm.play();
+    }
+    isPlaying = !isPlaying;
+}
+
+// ===== テキスト演出 =====
+function typeText(text, element, speed = 30) {
+    element.textContent = "";
+    let i = 0;
+    const interval = setInterval(() => {
+        element.textContent += text[i];
+        i++;
+        if (i >= text.length) clearInterval(interval);
+    }, speed);
+}
+
+// ===== シーン表示 =====
+function showScene(key) {
+    const scene = story[key];
+    const name = document.getElementById("name");
+    const text = document.getElementById("text");
+    const choices = document.getElementById("choices");
+    const charImg = document.getElementById("character");
+
+    name.textContent = scene.name;
+    typeText(scene.text, text);
+
+    if (scene.char) {
+        charImg.src = characters[scene.char];
+        charImg.style.display = "block";
+    } else {
+        charImg.style.display = "none";
+    }
+
+    choices.innerHTML = "";
+
+    if (scene.choices) {
+        scene.choices.forEach(c => {
+            const btn = document.createElement("button");
+            btn.textContent = c.text;
+            btn.className = "choice";
+            btn.onclick = () => showScene(c.next);
+            choices.appendChild(btn);
+        });
+    } else if (scene.next) {
+        setTimeout(() => showScene(scene.next), 1500);
+    }
+}
+
+// スタート
+showScene("start");
+</script>
+
+</body>
+</html>
